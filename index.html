@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0d0d0d;
+    --paper: #f9f7f2;
+    --muted: #888;
+    --rule: #d8d5ce;
+    --accent: #0d0d0d;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Newsreader', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--rule);
+    padding: 2rem 3rem 1.25rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .brand em { font-style: italic; }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  #date-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .btn-new {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 0.55rem 1.2rem;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-new:hover { opacity: 0.75; }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  aside {
+    border-right: 1px solid var(--rule);
+    padding: 1.5rem 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  #entries-list { list-style: none; }
+
+  .entry-item {
+    padding: 0.9rem 1.5rem;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: background 0.1s, border-color 0.1s;
+  }
+
+  .entry-item:hover { background: rgba(13,13,13,0.04); }
+
+  .entry-item.active {
+    border-left-color: var(--ink);
+    background: rgba(13,13,13,0.05);
+  }
+
+  .entry-item .ei-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 300;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.3rem;
+  }
+
+  .entry-item .ei-title {
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink);
+  }
+
+  .entry-item .ei-preview {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-style: italic;
+  }
+
+  .empty-sidebar {
+    padding: 1rem 1.5rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* ── MAIN EDITOR / VIEWER ── */
+  main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Welcome screen */
+  #welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: center;
+    padding: 3rem;
+  }
+
+  .welcome-deco {
+    font-family: 'DM Serif Display', serif;
+    font-size: 5rem;
+    line-height: 1;
+    color: var(--rule);
+    user-select: none;
+  }
+
+  #welcome h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  #welcome p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+
+  /* Entry view */
+  #entry-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .entry-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2.5rem;
+    border-bottom: 1px solid var(--rule);
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .entry-toolbar .mood-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mood-btn {
+    background: none;
+    border: 1px solid var(--rule);
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mood-btn:hover { border-color: var(--ink); transform: scale(1.1); }
+  .mood-btn.selected { border-color: var(--ink); background: var(--ink); filter: brightness(3); }
+
+  .toolbar-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+  .btn-ghost {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 400;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    background: none;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+
+  .btn-save {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 400;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-save:hover { opacity: 0.75; }
+
+  /* Title input */
+  #entry-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--ink);
+    background: none;
+    border: none;
+    outline: none;
+    padding: 2rem 2.5rem 0.75rem;
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+  }
+  #entry-title::placeholder { color: var(--rule); }
+
+  /* Word count line */
+  .entry-meta-line {
+    padding: 0 2.5rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  /* Body textarea */
+  #entry-body {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 300;
+    line-height: 1.85;
+    color: var(--ink);
+    background: none;
+    border: none;
+    outline: none;
+    padding: 1.75rem 2.5rem;
+    width: 100%;
+    flex: 1;
+    resize: none;
+    overflow-y: auto;
+  }
+  #entry-body::placeholder { color: var(--rule); font-style: italic; }
+
+  /* Read mode */
+  #read-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem 2.5rem 4rem;
+  }
+
+  #read-view h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.25;
+    margin-bottom: 0.75rem;
+  }
+
+  #read-view .rv-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  #read-view .rv-mood {
+    font-size: 1rem;
+  }
+
+  #read-view p {
+    font-size: 1.05rem;
+    font-weight: 300;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.7rem 1.2rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    header { padding: 1.25rem 1.5rem; }
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--rule); max-height: 220px; }
+    #entry-title, #entry-body, #read-view { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .entry-toolbar, .entry-meta-line { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 2px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><em>daily</em> journal</div>
+  <div class="header-right">
+    <span id="date-display"></span>
+    <button class="btn-new" onclick="newEntry()">+ Entri Baru</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-label">Entri</div>
+    <ul id="entries-list">
+      <li class="empty-sidebar">Belum ada entri.</li>
+    </ul>
+  </aside>
+
+  <!-- Main area -->
+  <main>
+    <!-- Welcome -->
+    <div id="welcome">
+      <div class="welcome-deco">✦</div>
+      <h2>Selamat datang.</h2>
+      <p>Tulis sesuatu hari ini.</p>
+    </div>
+
+    <!-- Editor -->
+    <div id="entry-view" class="hidden">
+      <div class="entry-toolbar">
+        <div class="mood-row">
+          <span style="font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-right:0.25rem;">Mood</span>
+          <button class="mood-btn" data-mood="😊" title="Bahagia" onclick="setMood(this)">😊</button>
+          <button class="mood-btn" data-mood="😌" title="Tenang" onclick="setMood(this)">😌</button>
+          <button class="mood-btn" data-mood="😐" title="Biasa" onclick="setMood(this)">😐</button>
+          <button class="mood-btn" data-mood="😔" title="Sedih" onclick="setMood(this)">😔</button>
+          <button class="mood-btn" data-mood="😤" title="Frustrasi" onclick="setMood(this)">😤</button>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn-ghost" onclick="deleteEntry()">Hapus</button>
+          <button class="btn-save" onclick="saveEntry()">Simpan</button>
+        </div>
+      </div>
+
+      <textarea id="entry-title" rows="1" placeholder="Judul entri…" oninput="autoResize(this); updateMeta();"></textarea>
+      <div class="entry-meta-line">
+        <span id="meta-date">—</span>
+        <span id="meta-words">0 kata</span>
+        <span id="meta-mood-line"></span>
+      </div>
+      <textarea id="entry-body" placeholder="Mulai menulis… apa yang kamu rasakan hari ini?" oninput="updateMeta();"></textarea>
+    </div>
+
+    <!-- Read view -->
+    <div id="read-view" class="hidden">
+      <div class="entry-toolbar">
+        <div></div>
+        <div class="toolbar-actions">
+          <button class="btn-ghost" onclick="editCurrent()">Edit</button>
+          <button class="btn-ghost" onclick="deleteEntry()">Hapus</button>
+        </div>
+      </div>
+      <h1 id="rv-title"></h1>
+      <div class="rv-meta">
+        <span id="rv-date"></span>
+        <span id="rv-words"></span>
+        <span class="rv-mood" id="rv-mood"></span>
+      </div>
+      <p id="rv-body"></p>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'dj_entries_v1';
+let entries = [];
+let currentId = null;
+let currentMood = '';
+
+function loadEntries() {
+  try { entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { entries = []; }
+}
+function saveEntries() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+function formatDateShort(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function countWords(str) {
+  return str.trim() ? str.trim().split(/\s+/).length : 0;
+}
+
+function renderSidebar() {
+  const list = document.getElementById('entries-list');
+  if (!entries.length) {
+    list.innerHTML = '<li class="empty-sidebar">Belum ada entri.</li>';
+    return;
+  }
+  const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  list.innerHTML = sorted.map(e => `
+    <li class="entry-item ${e.id === currentId ? 'active' : ''}" onclick="openEntry('${e.id}')">
+      <div class="ei-date">${formatDateShort(e.createdAt)}</div>
+      <div class="ei-title">${e.title || 'Tanpa judul'}</div>
+      <div class="ei-preview">${e.body ? e.body.slice(0, 60) + (e.body.length > 60 ? '…' : '') : ''}</div>
+    </li>
+  `).join('');
+}
+
+function showWelcome() {
+  document.getElementById('welcome').classList.remove('hidden');
+  document.getElementById('entry-view').classList.add('hidden');
+  document.getElementById('read-view').classList.add('hidden');
+}
+
+function newEntry() {
+  currentId = genId();
+  currentMood = '';
+  const now = new Date().toISOString();
+  entries.push({ id: currentId, title: '', body: '', mood: '', createdAt: now, updatedAt: now });
+  saveEntries();
+  renderSidebar();
+  openEditor();
+}
+
+function openEditor() {
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('read-view').classList.add('hidden');
+  document.getElementById('entry-view').classList.remove('hidden');
+
+  const titleEl = document.getElementById('entry-title');
+  titleEl.value = e.title;
+  autoResize(titleEl);
+  document.getElementById('entry-body').value = e.body;
+  currentMood = e.mood;
+
+  document.querySelectorAll('.mood-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.mood === currentMood);
+  });
+
+  updateMeta();
+  document.getElementById('entry-body').focus();
+}
+
+function openEntry(id) {
+  currentId = id;
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('entry-view').classList.add('hidden');
+
+  const rv = document.getElementById('read-view');
+  rv.classList.remove('hidden');
+  document.getElementById('rv-title').textContent = e.title || 'Tanpa judul';
+  document.getElementById('rv-date').textContent = formatDate(e.createdAt);
+  document.getElementById('rv-words').textContent = countWords(e.body) + ' kata';
+  document.getElementById('rv-mood').textContent = e.mood || '';
+  document.getElementById('rv-body').textContent = e.body;
+
+  renderSidebar();
+}
+
+function editCurrent() {
+  openEditor();
+  renderSidebar();
+}
+
+function saveEntry() {
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  e.title = document.getElementById('entry-title').value.trim();
+  e.body = document.getElementById('entry-body').value;
+  e.mood = currentMood;
+  e.updatedAt = new Date().toISOString();
+  saveEntries();
+  renderSidebar();
+  showToast('Tersimpan');
+  openEntry(currentId);
+}
+
+function deleteEntry() {
+  if (!currentId) return;
+  if (!confirm('Hapus entri ini?')) return;
+  entries = entries.filter(x => x.id !== currentId);
+  saveEntries();
+  currentId = null;
+  renderSidebar();
+  showWelcome();
+  showToast('Entri dihapus');
+}
+
+function setMood(btn) {
+  currentMood = btn.classList.contains('selected') ? '' : btn.dataset.mood;
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  if (currentMood) btn.classList.add('selected');
+  updateMeta();
+}
+
+function updateMeta() {
+  const body = document.getElementById('entry-body').value;
+  const e = entries.find(x => x.id === currentId);
+  document.getElementById('meta-date').textContent = e ? formatDate(e.createdAt) : '—';
+  document.getElementById('meta-words').textContent = countWords(body) + ' kata';
+  document.getElementById('meta-mood-line').textContent = currentMood || '';
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function updateDateDisplay() {
+  document.getElementById('date-display').textContent =
+    new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// Keyboard shortcut Ctrl/Cmd+S
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    const ev = document.getElementById('entry-view');
+    if (!ev.classList.contains('hidden')) saveEntry();
+  }
+});
+
+// Init
+loadEntries();
+updateDateDisplay();
+renderSidebar();
+if (!entries.length) showWelcome();
+else showWelcome();
+</script>
+</body>
+</html>
