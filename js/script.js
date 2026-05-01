@@ -93,7 +93,7 @@ function openEntry(id) {
     document.getElementById('rv-date').textContent = formatDate(e.createdAt);
     document.getElementById('rv-words').textContent = countWords(e.body) + ' kata';
     document.getElementById('rv-mood').textContent = e.mood || '';
-    document.getElementById('rv-body').textContent = e.body;
+    document.getElementById('rv-body').innerHTML = e.body.replace(/\n/g, '<br>');
 
     renderSidebar();
 }
@@ -166,6 +166,18 @@ document.addEventListener('keydown', e => {
         const ev = document.getElementById('entry-view');
         if (!ev.classList.contains('hidden')) saveEntry();
     }
+});
+
+// Cursor Glow
+const cursorGlow = document.getElementById('cursor-glow');
+document.addEventListener('mousemove', (e) => {
+    cursorGlow.style.left = e.clientX + 'px';
+    cursorGlow.style.top = e.clientY + 'px';
+    cursorGlow.style.opacity = '1';
+});
+
+document.addEventListener('mouseleave', () => {
+    cursorGlow.style.opacity = '0';
 });
 
 // Init
