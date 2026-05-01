@@ -354,6 +354,7 @@ main {
     color: var(--text-primary);
     resize: none;
     font-family: inherit;
+    min-height: 60vh; /* Ensure it takes up most of the screen */
 }
 
 /* Toast */
